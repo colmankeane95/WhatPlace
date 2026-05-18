@@ -1,0 +1,889 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WhatPlace</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --ink: #1a1714; --paper: #f5f0e8; --warm: #c8a96e; --warm-light: #ede3d0;
+  --muted: #7a7268; --card: #faf7f2; --border: rgba(26,23,20,0.12);
+  --serif: 'Playfair Display', Georgia, serif; --sans: 'DM Sans', sans-serif;
+  --green: #3a7d5a; --amber: #a06820; --red: #a03030;
+}
+body { font-family: var(--sans); background: var(--paper); color: var(--ink); min-height: 100vh; display: flex; flex-direction: column; }
+
+/* ── Header ── */
+header { padding: 24px 48px; border-bottom: 1px solid var(--border); display: flex; align-items: baseline; gap: 16px; flex-shrink: 0; }
+.wordmark { font-family: var(--serif); font-size: 24px; font-style: italic; letter-spacing: -0.5px; }
+.tagline { font-size: 13px; color: var(--muted); font-weight: 300; }
+
+/* ── Progress bar (thin, top of content) ── */
+.progress-track { height: 2px; background: var(--warm-light); flex-shrink: 0; }
+.progress-fill { height: 100%; background: var(--warm); transition: width 0.4s ease; width: 0%; }
+
+/* ── Screens ── */
+.screen { display: none; flex: 1; align-items: center; justify-content: center; padding: 48px; }
+.screen.visible { display: flex; }
+
+/* ── Mode screen ── */
+.mode-card { max-width: 560px; width: 100%; }
+.eyebrow { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--warm); font-weight: 500; margin-bottom: 12px; }
+.big-title { font-family: var(--serif); font-size: 34px; font-weight: 400; line-height: 1.2; margin-bottom: 10px; }
+.sub { font-size: 14px; color: var(--muted); font-weight: 300; line-height: 1.65; margin-bottom: 36px; }
+.mode-options { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-bottom: 16px; }
+.mode-btn {
+  padding: 28px 16px; border: 1px solid var(--border); border-radius: 8px;
+  background: var(--card); cursor: pointer; text-align: center; transition: all 0.2s; font-family: var(--sans);
+}
+.mode-btn:hover { border-color: var(--warm); transform: translateY(-2px); box-shadow: 0 4px 16px rgba(26,23,20,0.08); }
+.mode-btn.selected { border-color: var(--ink); background: var(--ink); }
+.mode-btn.selected .mbi { filter: brightness(10); }
+.mode-btn.selected .mbl { color: var(--paper); }
+.mode-btn.selected .mbd { color: rgba(255,255,255,0.55); }
+.mbi { font-size: 28px; margin-bottom: 10px; display: block; }
+.mbl { font-size: 15px; font-weight: 500; display: block; margin-bottom: 5px; color: var(--ink); }
+.mbd { font-size: 12px; color: var(--muted); display: block; line-height: 1.5; }
+.primary-btn {
+  width: 100%; padding: 14px; background: var(--ink); color: var(--paper);
+  border: none; border-radius: 6px; font-family: var(--sans); font-size: 14px; font-weight: 500;
+  cursor: pointer; transition: opacity 0.15s; letter-spacing: 0.02em;
+}
+.primary-btn:hover { opacity: 0.85; }
+.primary-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+
+/* ── Question screen ── */
+#question-screen { flex-direction: column; justify-content: center; }
+.question-wrap { max-width: 560px; width: 100%; }
+
+.q-meta { display: flex; align-items: center; justify-content: space-between; margin-bottom: 28px; }
+.q-counter { font-size: 12px; color: var(--muted); font-weight: 400; }
+.q-skip { font-size: 12px; color: var(--muted); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.q-skip:hover { color: var(--ink); }
+
+.q-section-badge {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 11px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase;
+  color: var(--muted); margin-bottom: 14px;
+}
+.q-title { font-family: var(--serif); font-size: 30px; font-weight: 400; line-height: 1.25; margin-bottom: 32px; }
+
+.q-options { display: flex; flex-direction: column; gap: 10px; margin-bottom: 32px; }
+.q-opt {
+  padding: 16px 20px; border: 1px solid var(--border); border-radius: 8px;
+  background: var(--card); font-family: var(--sans); font-size: 15px; font-weight: 400;
+  color: var(--ink); cursor: pointer; text-align: left; transition: all 0.15s;
+  display: flex; align-items: center; gap: 14px;
+}
+.q-opt:hover { border-color: var(--warm); background: #fdf9f3; }
+.q-opt.selected { border-color: var(--ink); background: var(--ink); color: var(--paper); }
+.q-opt-icon { font-size: 18px; flex-shrink: 0; width: 24px; text-align: center; }
+.q-opt-text { flex: 1; }
+.q-opt-sub { font-size: 12px; color: var(--muted); margin-top: 2px; font-weight: 300; }
+.q-opt.selected .q-opt-sub { color: rgba(255,255,255,0.55); }
+
+.q-nav { display: flex; align-items: center; gap: 12px; }
+.q-back {
+  padding: 12px 20px; border: 1px solid var(--border); border-radius: 6px;
+  background: transparent; font-family: var(--sans); font-size: 14px;
+  color: var(--muted); cursor: pointer; transition: all 0.15s;
+}
+.q-back:hover { border-color: var(--ink); color: var(--ink); }
+.q-next { flex: 1; }
+
+/* Slide animation */
+.question-wrap { animation: slideQ 0.3s ease; }
+@keyframes slideQ { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: translateX(0); } }
+.slide-back { animation: slideQBack 0.3s ease; }
+@keyframes slideQBack { from { opacity: 0; transform: translateX(-24px); } to { opacity: 1; transform: translateX(0); } }
+
+/* ── Results screen ── */
+#results-screen { flex-direction: column; align-items: stretch; justify-content: flex-start; padding: 0; overflow-y: auto; }
+
+.results-inner { max-width: 680px; width: 100%; margin: 0 auto; padding: 48px 24px 64px; }
+
+.loading-state { flex: 1; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 16px; }
+.loading-state.visible { display: flex; }
+.loader { display: flex; gap: 6px; }
+.loader span { width: 7px; height: 7px; background: var(--warm); border-radius: 50%; animation: pulse 1.2s ease-in-out infinite; }
+.loader span:nth-child(2) { animation-delay: 0.2s; }
+.loader span:nth-child(3) { animation-delay: 0.4s; }
+@keyframes pulse { 0%,80%,100% { transform: scale(0.6); opacity: 0.3; } 40% { transform: scale(1); opacity: 1; } }
+.loading-text { font-size: 15px; font-weight: 300; font-style: italic; font-family: var(--serif); color: var(--muted); }
+
+.results-content { display: none; }
+.results-content.visible { display: block; }
+
+.results-eyebrow { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--warm); font-weight: 500; margin-bottom: 8px; }
+.results-headline { font-family: var(--serif); font-size: 26px; font-weight: 400; margin-bottom: 4px; }
+.results-sub { font-size: 13px; color: var(--muted); margin-bottom: 24px; }
+.vibe-summary { background: var(--warm-light); border-radius: 6px; padding: 14px 18px; margin-bottom: 28px; font-size: 14px; line-height: 1.65; font-style: italic; font-family: var(--serif); color: #4a3f30; }
+
+.section-title { font-family: var(--serif); font-size: 16px; font-style: italic; color: var(--muted); padding-bottom: 10px; border-bottom: 1px solid var(--border); margin-bottom: 2px; }
+
+.restaurant-card { border-top: 1px solid var(--border); padding: 20px 0; animation: fadeUp 0.4s ease both; }
+.restaurant-card:last-of-type { border-bottom: 1px solid var(--border); margin-bottom: 4px; }
+@keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+.card-top { display: grid; grid-template-columns: 32px 1fr auto; gap: 0 16px; margin-bottom: 12px; }
+.card-rank { font-family: var(--serif); font-size: 24px; font-weight: 400; color: var(--warm); line-height: 1; font-style: italic; padding-top: 2px; }
+.card-name { font-family: var(--serif); font-size: 17px; font-weight: 500; margin-bottom: 2px; }
+.card-name a {
+  color: inherit; text-decoration: none; border-bottom: 1px solid var(--warm);
+  padding-bottom: 1px; transition: border-color 0.15s, color 0.15s;
+}
+.card-name a:hover { color: var(--amber); border-color: var(--amber); }
+.maps-hint { font-size: 11px; color: var(--muted); margin-top: 3px; display: flex; align-items: center; gap: 4px; }
+.maps-hint svg { flex-shrink: 0; }
+.card-type { font-size: 11px; color: var(--muted); letter-spacing: 0.06em; text-transform: uppercase; font-weight: 500; margin-bottom: 7px; }
+.card-reason { font-size: 13px; line-height: 1.65; color: #3a3630; font-weight: 300; }
+.card-score { text-align: right; }
+.score-val { font-family: var(--serif); font-size: 24px; font-weight: 400; color: var(--ink); line-height: 1; }
+.score-label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; margin-top: 2px; }
+
+.journey-row { display: flex; align-items: stretch; gap: 10px; margin-top: 10px; padding: 10px 12px; border-radius: 6px; border: 1px solid var(--border); background: var(--card); }
+.journey-diff { display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 56px; padding-right: 12px; border-right: 1px solid var(--border); gap: 4px; }
+.diff-dots { display: flex; gap: 3px; }
+.diff-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--border); }
+.diff-dot.easy { background: var(--green); }
+.diff-dot.moderate { background: var(--amber); }
+.diff-dot.hard { background: var(--red); }
+.diff-label { font-size: 10px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; }
+.diff-label.easy { color: var(--green); } .diff-label.moderate { color: var(--amber); } .diff-label.hard { color: var(--red); }
+.journey-detail { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 3px; }
+.journey-dist { font-size: 13px; font-weight: 500; }
+.journey-note { font-size: 12px; color: var(--muted); line-height: 1.5; }
+
+.card-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 10px; }
+.tag { font-size: 11px; padding: 3px 9px; border: 1px solid var(--border); border-radius: 2px; color: var(--muted); }
+
+.error-box { background: #fdf0f0; border: 1px solid #f0c0c0; border-radius: 6px; padding: 14px 18px; font-size: 13px; color: var(--red); line-height: 1.6; display: none; margin-bottom: 16px; }
+.error-box.visible { display: block; }
+.reset-link { margin-top: 20px; font-size: 12px; color: var(--muted); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; display: inline-block; }
+.reset-link:hover { color: var(--ink); }
+
+/* ── Location screen ── */
+#location-screen { flex-direction: column; justify-content: center; }
+.loc-card { max-width: 480px; width: 100%; }
+.loc-input-row { display: flex; gap: 8px; margin-bottom: 12px; }
+.loc-input {
+  flex: 1; padding: 14px 16px; border: 1px solid var(--border); border-radius: 6px;
+  background: var(--card); font-family: var(--sans); font-size: 15px; color: var(--ink);
+  outline: none; transition: border-color 0.15s;
+}
+.loc-input:focus { border-color: var(--warm); }
+.loc-input::placeholder { color: var(--muted); }
+.loc-submit-btn {
+  padding: 14px 20px; background: var(--ink); color: var(--paper); border: none;
+  border-radius: 6px; font-family: var(--sans); font-size: 14px; font-weight: 500;
+  cursor: pointer; white-space: nowrap; transition: opacity 0.15s; flex-shrink: 0;
+}
+.loc-submit-btn:hover { opacity: 0.85; }
+.loc-submit-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+.loc-divider { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+.loc-divider-line { flex: 1; height: 1px; background: var(--border); }
+.loc-divider-text { font-size: 12px; color: var(--muted); }
+.loc-gps-btn {
+  width: 100%; padding: 13px 16px; border: 1px solid var(--border); border-radius: 6px;
+  background: var(--card); font-family: var(--sans); font-size: 14px; color: var(--ink);
+  cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;
+  transition: all 0.15s; margin-bottom: 16px;
+}
+.loc-gps-btn:hover { border-color: var(--warm); }
+.loc-status { font-size: 13px; min-height: 18px; }
+.loc-status.error { color: var(--red); }
+.loc-status.success { color: var(--green); }
+.loc-status.loading { color: var(--muted); font-style: italic; }
+.loc-suggestions { margin-top: 6px; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; display: none; }
+.loc-suggestions.visible { display: block; }
+.loc-suggestion {
+  padding: 11px 14px; font-size: 13px; cursor: pointer; background: var(--card);
+  border-bottom: 1px solid var(--border); transition: background 0.1s;
+  display: flex; align-items: center; gap: 8px;
+}
+.loc-suggestion:last-child { border-bottom: none; }
+.loc-suggestion:hover { background: var(--warm-light); }
+.loc-suggestion-name { font-weight: 500; }
+.loc-suggestion-sub { color: var(--muted); font-size: 12px; }
+.spin { display: inline-block; width: 13px; height: 13px; border: 2px solid rgba(0,0,0,0.15); border-top-color: var(--ink); border-radius: 50%; animation: spin 0.7s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Back button on mode screen */
+.back-link {
+  display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted);
+  cursor: pointer; margin-bottom: 20px; background: none; border: none; font-family: var(--sans);
+  padding: 0; transition: color 0.15s;
+}
+.back-link:hover { color: var(--ink); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wordmark">WhatPlace</div>
+  <div class="tagline">Find your perfect place, matched to how you actually feel</div>
+</header>
+<div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+
+<!-- ── LOCATION SCREEN ── -->
+<div class="screen visible" id="location-screen">
+  <div class="loc-card">
+    <div class="eyebrow">Step 1 of 3</div>
+    <h1 class="big-title">Where are you starting from?</h1>
+    <p class="sub">We'll use this to calculate how far each place is and how easy it'll actually be to get there.</p>
+
+    <div class="loc-input-row">
+      <input class="loc-input" id="loc-input" type="text" placeholder="e.g. Stoneybatter, Ranelagh, D2…" autocomplete="off" />
+      <button class="loc-submit-btn" id="loc-submit-btn">Go</button>
+    </div>
+    <div class="loc-suggestions" id="loc-suggestions"></div>
+    <div class="loc-status" id="loc-status"></div>
+
+    <div class="loc-divider"><div class="loc-divider-line"></div><span class="loc-divider-text">or</span><div class="loc-divider-line"></div></div>
+
+    <button class="loc-gps-btn" id="loc-gps-btn">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
+      Use my current location
+    </button>
+  </div>
+</div>
+
+<!-- ── MODE SCREEN ── -->
+<div class="screen" id="mode-screen">
+  <div class="mode-card">
+    <button class="back-link" id="mode-back-btn">← Back</button>
+    <div class="eyebrow">Step 2 of 3</div>
+    <h1 class="big-title">What are you after tonight?</h1>
+    <p class="sub">This shapes everything — the questions, the places, and how we match you.</p>
+    <div class="mode-options">
+      <button class="mode-btn" data-mode="food">
+        <span class="mbi">🍽️</span>
+        <span class="mbl">Food</span>
+        <span class="mbd">Find a restaurant that fits your mood</span>
+      </button>
+      <button class="mode-btn" data-mode="drink">
+        <span class="mbi">🍸</span>
+        <span class="mbl">Drinks</span>
+        <span class="mbd">Find a bar or pub that fits your vibe</span>
+      </button>
+      <button class="mode-btn" data-mode="both">
+        <span class="mbi">✨</span>
+        <span class="mbl">Both</span>
+        <span class="mbd">Match me for food and drinks separately</span>
+      </button>
+    </div>
+    <button class="primary-btn" id="mode-continue-btn" disabled>Continue</button>
+  </div>
+</div>
+
+<!-- ── QUESTION SCREEN ── -->
+<div class="screen" id="question-screen">
+  <div class="question-wrap" id="question-wrap">
+    <div class="q-meta">
+      <span class="q-counter" id="q-counter">Question 1 of 6</span>
+      <span class="q-skip" id="q-skip">Skip</span>
+    </div>
+    <div class="q-section-badge" id="q-section-badge">🍽 Food</div>
+    <h2 class="q-title" id="q-title">Who are you with tonight?</h2>
+    <div class="q-options" id="q-options"></div>
+    <div class="q-nav">
+      <button class="q-back" id="q-back">← Back</button>
+      <button class="primary-btn q-next" id="q-next" disabled>Next</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── RESULTS SCREEN ── -->
+<div class="screen" id="results-screen">
+  <div class="loading-state" id="loading-state">
+    <div class="loader"><span></span><span></span><span></span></div>
+    <div class="loading-text" id="loading-text">Reading between the lines of your mood...</div>
+  </div>
+  <div class="results-inner">
+    <div class="error-box" id="error-box"></div>
+    <div class="results-content" id="results-content">
+      <div class="results-eyebrow">Your matches</div>
+      <div class="results-headline" id="results-headline">Here's where you should go</div>
+      <div class="results-sub" id="results-sub"></div>
+      <div class="vibe-summary" id="vibe-summary"></div>
+      <div id="cards-container"></div>
+      <span class="reset-link" id="reset-link">Start over</span>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── Data ──
+const RESTAURANTS = [
+  { name:"The Harbour Nook", type:"Seafood bistro", lat:53.3476, lng:-6.2553, area:"Temple Bar", noise:"quiet", group:"solo or pair", pace:"leisurely", price:"mid-high", menu_complexity:"focused", atmosphere:"intimate, candlelit, 12 tables only, no music", signature:"Grilled catch of the day, hand-cut chips", tags:["specials board","no music","counter seating"] },
+  { name:"Madre", type:"Mexican street food", lat:53.3440, lng:-6.2677, area:"Rathmines", noise:"lively", group:"any size", pace:"quick", price:"budget", menu_complexity:"simple", atmosphere:"colourful, standing tables, open kitchen, always packed", signature:"Al pastor tacos, horchata", tags:["cash only","communal tables"] },
+  { name:"Sato Ramen", type:"Japanese ramen bar", lat:53.3398, lng:-6.2603, area:"Ranelagh", noise:"moderate", group:"solo or pair", pace:"quick to moderate", price:"budget-mid", menu_complexity:"focused", atmosphere:"warm counter seating, solo-friendly, background jazz, 20 seats", signature:"Tonkotsu ramen, gyoza", tags:["counter seats","solo friendly","no reservations"] },
+  { name:"The Larder", type:"Farm-to-table bistro", lat:53.3389, lng:-6.2622, area:"Portobello", noise:"quiet to moderate", group:"pair to small group", pace:"leisurely", price:"mid-high", menu_complexity:"seasonal and exploratory", atmosphere:"exposed brick, natural light, romantic evenings", signature:"Tasting board, seasonal risotto", tags:["seasonal menu","wine list","reservations recommended"] },
+  { name:"Ember & Co", type:"Modern steakhouse", lat:53.3344, lng:-6.2729, area:"Rathmines", noise:"moderate", group:"pair to group", pace:"leisurely", price:"high", menu_complexity:"focused but premium", atmosphere:"dark wood, low lighting, great for celebrations, impressive wine wall", signature:"Dry-aged ribeye, truffled sides", tags:["celebration venue","smart casual"] },
+  { name:"Bao Garden", type:"Taiwanese street food", lat:53.3498, lng:-6.2602, area:"City Centre", noise:"lively", group:"any", pace:"quick to moderate", price:"budget", menu_complexity:"fun and explorable", atmosphere:"neon signs, loud music, open until late", signature:"Crispy pork bao, bubble tea", tags:["late night","sharing plates"] },
+  { name:"Casa Moreno", type:"Traditional Italian trattoria", lat:53.3332, lng:-6.2468, area:"Sandymount", noise:"moderate", group:"any", pace:"moderate to leisurely", price:"mid", menu_complexity:"familiar and comforting", atmosphere:"family-run, checked tablecloths, warm and unpretentious", signature:"Handmade pasta, tiramisu", tags:["family friendly","BYOB"] },
+  { name:"Pale Blue Dot", type:"Vegan tasting menu", lat:53.3301, lng:-6.2374, area:"Ballsbridge", noise:"very quiet", group:"pair", pace:"very leisurely", price:"high", menu_complexity:"curated, no choices needed", atmosphere:"8-seat dining room, theatrical presentation", signature:"7-course seasonal tasting menu", tags:["set menu","advance booking"] },
+  { name:"The Canteen", type:"Modern café and grill", lat:53.3464, lng:-6.2646, area:"Dame Street", noise:"moderate", group:"any", pace:"flexible", price:"budget-mid", menu_complexity:"broad and varied", atmosphere:"all-day, bright, good wifi, mix of workers and families", signature:"Club sandwich, weekend brunch", tags:["all day dining","work-friendly"] },
+  { name:"Ochre", type:"Middle Eastern mezze", lat:53.3382, lng:-6.2591, area:"Portobello", noise:"lively to loud", group:"small to large group", pace:"leisurely sharing", price:"mid", menu_complexity:"explorable sharing plates", atmosphere:"warm lantern lighting, belly-dancing Fridays, very convivial", signature:"Lamb kofta, baba ganoush, flatbreads", tags:["sharing plates","great for groups"] }
+];
+const BARS = [
+  { name:"The Cobblestone", type:"Traditional Irish pub", lat:53.3493, lng:-6.2789, area:"Smithfield", noise:"lively (trad sessions)", group:"any", pace:"leisurely", price:"budget", drink_focus:"pints and whiskey", atmosphere:"one of Dublin's finest traditional pubs, trad sessions most nights, no frills", speciality:"Guinness, Irish whiskey selection", tags:["trad sessions","no sports screens","cash preferred"] },
+  { name:"The Long Hall", type:"Victorian pub", lat:53.3432, lng:-6.2627, area:"South Great George's St", noise:"moderate", group:"pair to small group", pace:"relaxed", price:"budget-mid", drink_focus:"classic pints", atmosphere:"stunning Victorian interior, ornate mirrors and snugs, timeless and unhurried", speciality:"Guinness, craft lager", tags:["historic interior","no music","snugs"] },
+  { name:"No.4 Bar", type:"Hotel cocktail bar", lat:53.3404, lng:-6.2527, area:"Ballsbridge", noise:"quiet to moderate", group:"pair", pace:"slow and intimate", price:"high", drink_focus:"premium cocktails and wine", atmosphere:"plush armchairs, low lighting, discreet and refined", speciality:"Seasonal cocktail menu, champagne", tags:["romantic","dress code smart","reservations recommended"] },
+  { name:"Wilder Wines", type:"Natural wine bar", lat:53.3381, lng:-6.2598, area:"Portobello", noise:"quiet to moderate", group:"small group", pace:"leisurely", price:"mid-high", drink_focus:"natural wine", atmosphere:"candlelit, intimate, knowledgeable staff, rotating small producers", speciality:"Biodynamic and natural wine list", tags:["wine by the glass","snacks available"] },
+  { name:"The Liquor Rooms", type:"Cocktail bar & club", lat:53.3453, lng:-6.2631, area:"Temple Bar", noise:"loud", group:"any", pace:"high energy", price:"mid-high", drink_focus:"cocktails", atmosphere:"subterranean venue, live DJs from Thursday, theatrical interior", speciality:"Signature cocktails, shots", tags:["dancing","late night","queues on weekends"] },
+  { name:"Kehoe's", type:"Classic Dublin boozer", lat:53.3412, lng:-6.2587, area:"South Anne St", noise:"moderate to lively", group:"any", pace:"easy going", price:"budget", drink_focus:"pints", atmosphere:"old Dublin pub, unchanged for decades, standing room on busy nights, great craic", speciality:"Guinness, craft stout", tags:["always busy","no food","cash only"] },
+  { name:"Cassidy's", type:"Gastropub", lat:53.3418, lng:-6.2648, area:"Westmoreland St", noise:"moderate", group:"any", pace:"flexible", price:"mid", drink_focus:"pints, wine and cocktails", atmosphere:"spacious, comfortable, good for groups, sport on the TVs", speciality:"Broad drinks menu, decent bar food", tags:["sport on TV","groups welcome","food available"] },
+  { name:"MVP", type:"Craft beer bar", lat:53.3331, lng:-6.2607, area:"Rathmines", noise:"moderate", group:"small group", pace:"relaxed", price:"mid", drink_focus:"craft beer", atmosphere:"neighbourhood craft beer spot, knowledgeable staff, rotating taps, relaxed", speciality:"Rotating craft taps, canned beer selection", tags:["craft beer","neighbourhood feel"] },
+  { name:"Against the Grain", type:"Craft beer pub", lat:53.3387, lng:-6.2618, area:"Wexford St", noise:"moderate to lively", group:"any", pace:"relaxed to lively", price:"mid", drink_focus:"craft beer", atmosphere:"lively craft beer pub, regular events and tap takeovers", speciality:"House brews and guest taps", tags:["rotating taps","pub quiz nights"] },
+  { name:"The Vintage Cocktail Club", type:"Speakeasy cocktail bar", lat:53.3463, lng:-6.2619, area:"Crown Alley, Temple Bar", noise:"moderate", group:"pair to small group", pace:"slow and intentional", price:"high", drink_focus:"classic and creative cocktails", atmosphere:"hidden door entrance, art deco interior, bartender crafts to your taste", speciality:"Bespoke cocktails, classic repertoire", tags:["hidden venue","reservations essential"] }
+];
+
+// ── Questions ──
+const FOOD_QUESTIONS = [
+  {
+    axis: 'food-social', section: '🍽 Food',
+    title: 'Who are you with tonight?',
+    options: [
+      { val:'alone', icon:'🧍', text:'Just me', sub:'Flying solo' },
+      { val:'pair',  icon:'👫', text:'One other person', sub:'Date, friend, or colleague' },
+      { val:'small', icon:'👥', text:'Small group', sub:'3 to 5 people' },
+      { val:'big',   icon:'🎉', text:'Big group', sub:'6 or more' }
+    ]
+  },
+  {
+    axis: 'food-mood', section: '🍽 Food',
+    title: 'How are you actually feeling right now?',
+    options: [
+      { val:'comfort',   icon:'🫂', text:'I need comfort', sub:'Warm, familiar, unchallenging' },
+      { val:'celebrate', icon:'🥂', text:'Celebrating something', sub:'The occasion deserves it' },
+      { val:'curious',   icon:'🌍', text:'Feeling adventurous', sub:'Surprise me' },
+      { val:'routine',   icon:'⚡', text:'Just need fuel', sub:'Food is not the main event today' }
+    ]
+  },
+  {
+    axis: 'food-sensory', section: '🍽 Food',
+    title: 'How much noise and buzz can you handle?',
+    options: [
+      { val:'quiet',    icon:'🤫', text:'Keep it quiet', sub:'I need to hear myself think' },
+      { val:'moderate', icon:'🎵', text:'Some buzz is fine', sub:'Background energy is welcome' },
+      { val:'loud',     icon:'🔊', text:'The louder the better', sub:'I want to be in the middle of it' }
+    ]
+  },
+  {
+    axis: 'food-decision', section: '🍽 Food',
+    title: 'How much do you want to think about what to eat?',
+    options: [
+      { val:'low',    icon:'🙈', text:'Just tell me what to have', sub:'Set menu, chef\'s choice, daily special' },
+      { val:'medium', icon:'👀', text:'A few good options is enough', sub:'I don\'t want to overthink it' },
+      { val:'high',   icon:'📖', text:'I want to explore the menu', sub:'I enjoy the ritual of choosing' }
+    ]
+  },
+  {
+    axis: 'food-time', section: '🍽 Food',
+    title: 'How much time do you have?',
+    options: [
+      { val:'fast',   icon:'⚡', text:'In and out quickly', sub:'30 minutes or under' },
+      { val:'normal', icon:'🕐', text:'Normal dinner pace', sub:'An hour or so' },
+      { val:'slow',   icon:'🌙', text:'No rush at all', sub:'Let the evening unfold' }
+    ]
+  },
+  {
+    axis: 'food-budget', section: '🍽 Food',
+    title: 'What does spending feel like tonight?',
+    options: [
+      { val:'low',  icon:'💸', text:'Keep it cheap', sub:'Under €15 a head' },
+      { val:'mid',  icon:'💳', text:'Mid-range is fine', sub:'€15–35 a head' },
+      { val:'high', icon:'✨', text:'Worth a proper splurge', sub:'Money is not the concern tonight' }
+    ]
+  }
+];
+
+const DRINK_QUESTIONS = [
+  {
+    axis: 'drink-social', section: '🍸 Drinks',
+    title: 'Who are you drinking with?',
+    options: [
+      { val:'alone', icon:'🧍', text:'Just me', sub:'A quiet solo pint' },
+      { val:'pair',  icon:'👫', text:'One other person', sub:'A proper catch-up' },
+      { val:'small', icon:'👥', text:'Small group', sub:'3 to 5 people' },
+      { val:'big',   icon:'🎉', text:'Big night out', sub:'The more the merrier' }
+    ]
+  },
+  {
+    axis: 'drink-mood', section: '🍸 Drinks',
+    title: 'What does tonight need to feel like?',
+    options: [
+      { val:'unwind',    icon:'😮‍💨', text:'I need to decompress', sub:'Long day, need to unwind slowly' },
+      { val:'celebrate', icon:'🥂', text:'We\'re celebrating', sub:'Something worth marking' },
+      { val:'social',    icon:'🗣️', text:'Just feeling sociable', sub:'Good conversation, good drinks' },
+      { val:'date',      icon:'🌹', text:'Romantic evening', sub:'Somewhere with the right atmosphere' }
+    ]
+  },
+  {
+    axis: 'drink-type', section: '🍸 Drinks',
+    title: 'What are you in the mood to drink?',
+    options: [
+      { val:'beer',     icon:'🍺', text:'Pints or craft beer', sub:'A proper pub drink' },
+      { val:'wine',     icon:'🍷', text:'Wine', sub:'A glass or a bottle' },
+      { val:'cocktail', icon:'🍸', text:'Cocktails', sub:'Something crafted' },
+      { val:'any',      icon:'🎲', text:'Whatever\'s good', sub:'I trust the bar' }
+    ]
+  },
+  {
+    axis: 'drink-sensory', section: '🍸 Drinks',
+    title: 'What kind of atmosphere do you want?',
+    options: [
+      { val:'quiet',    icon:'🕯️', text:'Quiet enough to talk', sub:'Conversation without shouting' },
+      { val:'moderate', icon:'🎶', text:'A decent buzz', sub:'Lively but not overwhelming' },
+      { val:'loud',     icon:'🔊', text:'Loud and lively', sub:'Full energy, I want to feel it' }
+    ]
+  },
+  {
+    axis: 'drink-time', section: '🍸 Drinks',
+    title: 'How long are you staying out?',
+    options: [
+      { val:'one',   icon:'🥃', text:'One drink then off', sub:'Quick stop, early night' },
+      { val:'few',   icon:'🕑', text:'A few hours', sub:'Settled in but not all night' },
+      { val:'night', icon:'🌃', text:'Make a proper night of it', sub:'Let\'s see where it goes' }
+    ]
+  },
+  {
+    axis: 'drink-budget', section: '🍸 Drinks',
+    title: 'What does spending feel like tonight?',
+    options: [
+      { val:'low',  icon:'💸', text:'Keep the round cheap', sub:'Value matters tonight' },
+      { val:'mid',  icon:'💳', text:'Normal prices are fine', sub:'Happy to pay for a decent pint' },
+      { val:'high', icon:'✨', text:'Quality over price', sub:'Life\'s too short for bad drinks' }
+    ]
+  }
+];
+
+
+document.addEventListener("DOMContentLoaded", function() {
+
+// ── State ──
+let userLocation = { lat: 53.3498, lng: -6.2603, label: 'Dublin City Centre' };
+
+// ── Location screen logic ──
+// Uses Claude API to geocode — avoids CORS issues with third-party geocoders
+const locInput = document.getElementById('loc-input');
+const locStatus = document.getElementById('loc-status');
+const locSuggestions = document.getElementById('loc-suggestions');
+let debounceTimer = null;
+
+const DUBLIN_AREAS = {
+  'stoneybatter': { lat: 53.3497, lng: -6.2870, label: 'Stoneybatter' },
+  'rathmines': { lat: 53.3243, lng: -6.2648, label: 'Rathmines' },
+  'ranelagh': { lat: 53.3224, lng: -6.2540, label: 'Ranelagh' },
+  'portobello': { lat: 53.3305, lng: -6.2624, label: 'Portobello' },
+  'ballsbridge': { lat: 53.3274, lng: -6.2340, label: 'Ballsbridge' },
+  'sandymount': { lat: 53.3242, lng: -6.2150, label: 'Sandymount' },
+  'smithfield': { lat: 53.3479, lng: -6.2794, label: 'Smithfield' },
+  'phibsborough': { lat: 53.3623, lng: -6.2770, label: 'Phibsborough' },
+  'clontarf': { lat: 53.3653, lng: -6.1997, label: 'Clontarf' },
+  'drumcondra': { lat: 53.3688, lng: -6.2550, label: 'Drumcondra' },
+  'harolds cross': { lat: 53.3186, lng: -6.2724, label: 'Harolds Cross' },
+  'inchicore': { lat: 53.3373, lng: -6.3220, label: 'Inchicore' },
+  'kilmainham': { lat: 53.3415, lng: -6.3108, label: 'Kilmainham' },
+  'ringsend': { lat: 53.3394, lng: -6.2138, label: 'Ringsend' },
+  'donnybrook': { lat: 53.3183, lng: -6.2297, label: 'Donnybrook' },
+  'glasnevin': { lat: 53.3722, lng: -6.2693, label: 'Glasnevin' },
+  'cabra': { lat: 53.3634, lng: -6.3003, label: 'Cabra' },
+  'finglas': { lat: 53.3905, lng: -6.2985, label: 'Finglas' },
+  'crumlin': { lat: 53.3168, lng: -6.2988, label: 'Crumlin' },
+  'terenure': { lat: 53.3101, lng: -6.2844, label: 'Terenure' },
+  'templeogue': { lat: 53.2968, lng: -6.3029, label: 'Templeogue' },
+  'dundrum': { lat: 53.2908, lng: -6.2435, label: 'Dundrum' },
+  'stillorgan': { lat: 53.2852, lng: -6.2018, label: 'Stillorgan' },
+  'blackrock': { lat: 53.3012, lng: -6.1782, label: 'Blackrock' },
+  'dun laoghaire': { lat: 53.2937, lng: -6.1358, label: 'Dun Laoghaire' },
+  'dalkey': { lat: 53.2752, lng: -6.1042, label: 'Dalkey' },
+  'bray': { lat: 53.2008, lng: -6.1120, label: 'Bray' },
+  'malahide': { lat: 53.4509, lng: -6.1539, label: 'Malahide' },
+  'swords': { lat: 53.4597, lng: -6.2181, label: 'Swords' },
+  'tallaght': { lat: 53.2868, lng: -6.3648, label: 'Tallaght' },
+  'lucan': { lat: 53.3579, lng: -6.4493, label: 'Lucan' },
+  'blanchardstown': { lat: 53.3884, lng: -6.3770, label: 'Blanchardstown' },
+  'clondalkin': { lat: 53.3235, lng: -6.3967, label: 'Clondalkin' },
+  'city centre': { lat: 53.3498, lng: -6.2603, label: 'City Centre' },
+  'dublin city': { lat: 53.3498, lng: -6.2603, label: 'Dublin City Centre' },
+  'dublin': { lat: 53.3498, lng: -6.2603, label: 'Dublin City Centre' },
+  'temple bar': { lat: 53.3454, lng: -6.2634, label: 'Temple Bar' },
+  'grafton street': { lat: 53.3414, lng: -6.2597, label: 'Grafton Street' },
+  'dame street': { lat: 53.3444, lng: -6.2636, label: 'Dame Street' },
+  'camden street': { lat: 53.3327, lng: -6.2638, label: 'Camden Street' },
+  'capel street': { lat: 53.3486, lng: -6.2710, label: 'Capel Street' },
+  'baggot street': { lat: 53.3344, lng: -6.2453, label: 'Baggot Street' },
+  'd1': { lat: 53.3503, lng: -6.2600, label: 'Dublin 1' },
+  'd2': { lat: 53.3390, lng: -6.2535, label: 'Dublin 2' },
+  'd4': { lat: 53.3282, lng: -6.2270, label: 'Dublin 4' },
+  'd6': { lat: 53.3210, lng: -6.2640, label: 'Dublin 6' },
+  'd7': { lat: 53.3540, lng: -6.2900, label: 'Dublin 7' },
+  'd8': { lat: 53.3350, lng: -6.2870, label: 'Dublin 8' }
+};
+
+function lookupLocal(query) {
+  const key = query.trim().toLowerCase();
+  return DUBLIN_AREAS[key] || null;
+}
+
+function showSuggestions(matches) {
+  locSuggestions.innerHTML = '';
+  if (!matches.length) { locSuggestions.classList.remove('visible'); return; }
+  matches.forEach(m => {
+    const row = document.createElement('div');
+    row.className = 'loc-suggestion';
+    row.innerHTML = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;color:var(--muted)"><path d="M12 22s-8-4.5-8-11.8A8 8 0 0 1 12 2a8 8 0 0 1 8 8.2c0 7.3-8 11.8-8 11.8z"/><circle cx="12" cy="10" r="3"/></svg><div><div class="loc-suggestion-name">${m.label}</div><div class="loc-suggestion-sub">Dublin, Ireland</div></div>`;
+    row.addEventListener('click', () => confirmLocation(m.lat, m.lng, m.label));
+    locSuggestions.appendChild(row);
+  });
+  locSuggestions.classList.add('visible');
+}
+
+function fuzzySearch(query) {
+  const key = query.trim().toLowerCase();
+  if (key.length < 2) return [];
+  return Object.entries(DUBLIN_AREAS)
+    .filter(([k]) => k.includes(key))
+    .map(([, v]) => v)
+    .filter((v, i, arr) => arr.findIndex(x => x.label === v.label) === i) // dedupe
+    .slice(0, 4);
+}
+
+function confirmLocation(lat, lng, label) {
+  userLocation = { lat, lng, label };
+  locInput.value = label;
+  locSuggestions.classList.remove('visible');
+  locStatus.className = 'loc-status success';
+  locStatus.textContent = '✓ ' + label + ' — got it!';
+  setTimeout(() => {
+    showScreen('mode-screen');
+    setProgress(33);
+  }, 500);
+}
+
+locInput.addEventListener('input', () => {
+  clearTimeout(debounceTimer);
+  locStatus.className = 'loc-status';
+  locStatus.textContent = '';
+  debounceTimer = setTimeout(() => {
+    const matches = fuzzySearch(locInput.value);
+    showSuggestions(matches);
+  }, 150);
+});
+
+locInput.addEventListener('keydown', e => {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    clearTimeout(debounceTimer);
+    submitLocation(locInput.value);
+  }
+});
+
+document.getElementById('loc-submit-btn').addEventListener('click', () => {
+  clearTimeout(debounceTimer);
+  submitLocation(locInput.value);
+});
+
+function submitLocation(query) {
+  const q = query.trim();
+  if (!q) { locStatus.className='loc-status error'; locStatus.textContent='Please enter a location.'; return; }
+  // Try exact match first
+  const exact = lookupLocal(q);
+  if (exact) { confirmLocation(exact.lat, exact.lng, exact.label); return; }
+  // Try fuzzy
+  const matches = fuzzySearch(q);
+  if (matches.length === 1) { confirmLocation(matches[0].lat, matches[0].lng, matches[0].label); return; }
+  if (matches.length > 1) { showSuggestions(matches); return; }
+  // Nothing found — use Dublin city centre with the typed label so it still works
+  locStatus.className = 'loc-status error';
+  locStatus.textContent = "Can't find that area — try a Dublin neighbourhood like Rathmines or Ranelagh.";
+}
+
+// Mode screen back button
+document.getElementById('mode-back-btn').addEventListener('click', () => {
+  showScreen('location-screen');
+  setProgress(0);
+});
+let currentMode = null;
+let questionSequence = [];
+let currentQIndex = 0;
+const answers = {};
+
+// ── Helpers ──
+function haversine(lat1, lng1, lat2, lng2) {
+  const R = 6371, dLat=(lat2-lat1)*Math.PI/180, dLng=(lng2-lng1)*Math.PI/180;
+  const a = Math.sin(dLat/2)**2 + Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLng/2)**2;
+  return R*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a));
+}
+function journeyInfo(distKm) {
+  const walk = Math.round(distKm/0.083), transit = Math.round(distKm/0.5+8);
+  if (distKm<=0.5) return {distKm, difficulty:'Easy', level:'easy', dots:1, note:`${walk} min walk`};
+  if (distKm<=1.2) return {distKm, difficulty:'Easy', level:'easy', dots:1, note:`${walk} min walk · or a short cycle`};
+  if (distKm<=2.5) return {distKm, difficulty:'Easy', level:'easy', dots:2, note:`${walk} min walk · or ~${Math.round(distKm/0.25)} min cycle`};
+  if (distKm<=4.5) return {distKm, difficulty:'Moderate', level:'moderate', dots:2, note:`Too far to walk · bus or Luas (~${transit} min)`};
+  if (distKm<=8)   return {distKm, difficulty:'Moderate', level:'moderate', dots:3, note:`Bus or Luas (~${transit} min) or a short taxi`};
+  return {distKm, difficulty:'Hard', level:'hard', dots:3, note:`${distKm.toFixed(1)} km — multiple connections or taxi`};
+}
+function renderDots(dots, level) {
+  return [1,2,3].map(i=>`<div class="diff-dot ${i<=dots?level:''}"></div>`).join('');
+}
+function addDistances(list) {
+  return list.map(r=>({...r, journey:journeyInfo(haversine(userLocation.lat,userLocation.lng,r.lat,r.lng))}));
+}
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('visible'));
+  document.getElementById(id).classList.add('visible');
+}
+function setProgress(val) {
+  document.getElementById('progress-fill').style.width = val+'%';
+}
+
+// ── Mode screen ──
+document.querySelectorAll('.mode-btn').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('.mode-btn').forEach(b=>b.classList.remove('selected'));
+    btn.classList.add('selected');
+    currentMode = btn.dataset.mode;
+    document.getElementById('mode-continue-btn').disabled = false;
+  });
+});
+
+document.getElementById('mode-continue-btn').addEventListener('click', ()=>{
+  if (currentMode === 'food') questionSequence = [...FOOD_QUESTIONS];
+  else if (currentMode === 'drink') questionSequence = [...DRINK_QUESTIONS];
+  else questionSequence = [...FOOD_QUESTIONS, ...DRINK_QUESTIONS];
+  currentQIndex = 0;
+  Object.keys(answers).forEach(k=>delete answers[k]);
+  showQuestion(0, 'forward');
+  showScreen('question-screen');
+  setProgress(66);
+});
+
+// ── Question screen ──
+function showQuestion(idx, direction) {
+  const q = questionSequence[idx];
+  const total = questionSequence.length;
+  const wrap = document.getElementById('question-wrap');
+
+  // Animate
+  wrap.classList.remove('slide-back');
+  void wrap.offsetWidth; // reflow
+  if (direction === 'back') wrap.classList.add('slide-back');
+
+  document.getElementById('q-counter').textContent = `Question ${idx+1} of ${total}`;
+  document.getElementById('q-section-badge').textContent = q.section;
+  document.getElementById('q-title').textContent = q.title;
+
+  // Progress
+  setProgress(66 + ((idx / total) * 30));
+
+  // Show/hide back
+  document.getElementById('q-back').style.display = idx === 0 ? 'none' : 'block';
+
+  // Render options
+  const optContainer = document.getElementById('q-options');
+  optContainer.innerHTML = '';
+  q.options.forEach(opt => {
+    const btn = document.createElement('button');
+    btn.className = 'q-opt' + (answers[q.axis] === opt.val ? ' selected' : '');
+    btn.innerHTML = `<span class="q-opt-icon">${opt.icon}</span><span class="q-opt-text">${opt.text}<div class="q-opt-sub">${opt.sub}</div></span>`;
+    btn.addEventListener('click', () => {
+      optContainer.querySelectorAll('.q-opt').forEach(b=>b.classList.remove('selected'));
+      btn.classList.add('selected');
+      answers[q.axis] = opt.val;
+      document.getElementById('q-next').disabled = false;
+      // Auto-advance after short delay for satisfying feel
+      setTimeout(() => advanceQuestion(), 320);
+    });
+    optContainer.appendChild(btn);
+  });
+
+  // Next button state
+  document.getElementById('q-next').disabled = !answers[q.axis];
+  document.getElementById('q-next').textContent = idx === total-1 ? 'See my matches →' : 'Next →';
+}
+
+function advanceQuestion() {
+  if (currentQIndex < questionSequence.length - 1) {
+    currentQIndex++;
+    showQuestion(currentQIndex, 'forward');
+  } else {
+    runMatching();
+  }
+}
+
+document.getElementById('q-next').addEventListener('click', advanceQuestion);
+
+document.getElementById('q-back').addEventListener('click', ()=>{
+  if (currentQIndex > 0) {
+    currentQIndex--;
+    showQuestion(currentQIndex, 'back');
+  } else {
+    showScreen('mode-screen');
+    setProgress(33);
+  }
+});
+
+document.getElementById('q-skip').addEventListener('click', advanceQuestion);
+
+// ── Matching ──
+const LOADING_MSGS = [
+  'Reading between the lines of your mood...',
+  'Cross-referencing ambience and appetite...',
+  'Weighing psychology against the options...',
+  'Factoring in the journey from where you are...'
+];
+
+function buildPrompt(type, venues) {
+  const isBar = type === 'drink';
+  const prefix = isBar ? 'drink-' : 'food-';
+  const profileLines = Object.entries(answers)
+    .filter(([k])=>k.startsWith(prefix))
+    .map(([k,v])=>`- ${k.replace(prefix,'').replace(/-/g,' ')}: ${v}`)
+    .join('\n') || '(no preferences specified)';
+
+  const venueList = venues.map((v,i)=>{
+    const j = v.journey;
+    const base = `${i+1}. ${v.name} (${v.type}) — ${v.area}\n   ${j.distKm.toFixed(1)}km away, journey: ${j.difficulty} (${j.note})\n   Noise: ${v.noise} | Group: ${v.group} | Pace: ${v.pace} | Price: ${v.price}`;
+    return isBar ? base+`\n   Drinks: ${v.drink_focus}\n   Atmosphere: ${v.atmosphere}` : base+`\n   Menu: ${v.menu_complexity}\n   Atmosphere: ${v.atmosphere}`;
+  }).join('\n\n');
+
+  return `You are a ${isBar?'bar':'restaurant'} psychologist. Match this person to their ideal ${isBar?'bar or pub':'restaurant'} based on their psychological state and journey ease.
+
+PROFILE:
+${profileLines}
+Location: ${userLocation.label}
+
+VENUES:
+${venueList}
+
+Respond ONLY with valid JSON, no markdown:
+{"vibe_summary":"One warm sentence (max 25 words) on what this person needs right now.","recommendations":[{"rank":1,"name":"exact venue name","type":"venue type","match_score":88,"reasoning":"2-3 sentences why this fits. Reference their mood and journey.","tags":["tag1","tag2","tag3"]},{"rank":2,"name":"...","type":"...","match_score":80,"reasoning":"...","tags":[]},{"rank":3,"name":"...","type":"...","match_score":72,"reasoning":"...","tags":[]}]}`;
+}
+
+async function callClaude(prompt) {
+  const res = await fetch('https://api.anthropic.com/v1/messages', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1000,messages:[{role:'user',content:prompt}]})
+  });
+  if (!res.ok) throw new Error('API error '+res.status);
+  const data = await res.json();
+  return JSON.parse(data.content.map(b=>b.text||'').join('').replace(/```json|```/g,'').trim());
+}
+
+function renderCards(container, recs, byName, offset) {
+  recs.forEach((rec,i)=>{
+    const v = byName[rec.name];
+    const j = v && v.journey;
+    const card = document.createElement('div');
+    card.className = 'restaurant-card';
+    card.style.animationDelay = ((offset+i)*0.13)+'s';
+    const journeyHTML = j ? `<div class="journey-row">
+      <div class="journey-diff">
+        <div class="diff-dots">${renderDots(j.dots,j.level)}</div>
+        <div class="diff-label ${j.level}">${j.difficulty}</div>
+      </div>
+      <div class="journey-detail">
+        <div class="journey-dist">${j.distKm<1?Math.round(j.distKm*1000)+'m':j.distKm.toFixed(1)+'km'} away · ${v.area}</div>
+        <div class="journey-note">${j.note}</div>
+      </div>
+    </div>` : '';
+    // Build Google Maps directions URL using venue coordinates
+    const mapsUrl = v
+      ? `https://www.google.com/maps/dir/?api=1&destination=${v.lat},${v.lng}&travelmode=transit`
+      : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(rec.name+' Dublin')}`;
+
+    card.innerHTML = `<div class="card-top">
+      <div class="card-rank">${rec.rank}</div>
+      <div>
+        <div class="card-name"><a href="${mapsUrl}" target="_blank" rel="noopener">${rec.name}</a></div>
+        <div class="maps-hint">
+          <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s-8-4.5-8-11.8A8 8 0 0 1 12 2a8 8 0 0 1 8 8.2c0 7.3-8 11.8-8 11.8z"/><circle cx="12" cy="10" r="3"/></svg>
+          Open in Google Maps
+        </div>
+        <div class="card-type">${rec.type}</div>
+        <div class="card-reason">${rec.reasoning}</div>
+      </div>
+      <div class="card-score"><div class="score-val">${rec.match_score}</div><div class="score-label">match</div></div>
+    </div>
+    ${journeyHTML}
+    <div class="card-tags">${(rec.tags||[]).map(t=>`<span class="tag">${t}</span>`).join('')}</div>`;
+    container.appendChild(card);
+  });
+}
+
+async function runMatching() {
+  setProgress(100);
+  showScreen('results-screen');
+  document.getElementById('loading-state').classList.add('visible');
+  document.getElementById('results-content').classList.remove('visible');
+  document.getElementById('error-box').classList.remove('visible');
+
+  let mi=0;
+  const msgEl = document.getElementById('loading-text');
+  msgEl.textContent = LOADING_MSGS[0];
+  const ticker = setInterval(()=>{ mi=(mi+1)%LOADING_MSGS.length; msgEl.textContent=LOADING_MSGS[mi]; }, 2000);
+
+  try {
+    const restaurants = addDistances(RESTAURANTS);
+    const bars = addDistances(BARS);
+    const restByName = Object.fromEntries(restaurants.map(r=>[r.name,r]));
+    const barByName  = Object.fromEntries(bars.map(r=>[r.name,r]));
+
+    let foodResult=null, drinkResult=null;
+    if (currentMode==='food'||currentMode==='both') foodResult = await callClaude(buildPrompt('food',restaurants));
+    if (currentMode==='drink'||currentMode==='both') drinkResult = await callClaude(buildPrompt('drink',bars));
+
+    clearInterval(ticker);
+    document.getElementById('loading-state').classList.remove('visible');
+
+    const container = document.getElementById('cards-container');
+    container.innerHTML='';
+
+    if (currentMode==='both') {
+      document.getElementById('vibe-summary').textContent = foodResult.vibe_summary;
+      const fh=document.createElement('div'); fh.className='section-title'; fh.textContent='🍽 Restaurants'; container.appendChild(fh);
+      renderCards(container, foodResult.recommendations, restByName, 0);
+      const dh=document.createElement('div'); dh.className='section-title'; dh.style.marginTop='28px'; dh.textContent='🍸 Bars & Pubs'; container.appendChild(dh);
+      renderCards(container, drinkResult.recommendations, barByName, 3);
+      document.getElementById('results-sub').textContent = `Matched across ${questionSequence.length} questions · from ${userLocation.label}`;
+    } else if (currentMode==='food') {
+      document.getElementById('vibe-summary').textContent = foodResult.vibe_summary;
+      renderCards(container, foodResult.recommendations, restByName, 0);
+      document.getElementById('results-sub').textContent = `${Object.keys(answers).filter(k=>k.startsWith('food-')).length} factors · ${RESTAURANTS.length} restaurants considered`;
+    } else {
+      document.getElementById('vibe-summary').textContent = drinkResult.vibe_summary;
+      renderCards(container, drinkResult.recommendations, barByName, 0);
+      document.getElementById('results-sub').textContent = `${Object.keys(answers).filter(k=>k.startsWith('drink-')).length} factors · ${BARS.length} bars considered`;
+    }
+
+    document.getElementById('results-content').classList.add('visible');
+  } catch(err) {
+    clearInterval(ticker);
+    document.getElementById('loading-state').classList.remove('visible');
+    const eb=document.getElementById('error-box');
+    eb.textContent='Something went wrong: '+err.message+'. Please try again.';
+    eb.classList.add('visible');
+  }
+}
+
+document.getElementById('reset-link').addEventListener('click', ()=>{
+  Object.keys(answers).forEach(k=>delete answers[k]);
+  currentMode=null;
+  document.querySelectorAll('.mode-btn').forEach(b=>b.classList.remove('selected'));
+  document.getElementById('mode-continue-btn').disabled=true;
+  setProgress(0);
+  showScreen('location-screen');
+  setProgress(0);
+});
+
+}); // end DOMContentLoaded
+
+</script>
+</body>
+</html>
